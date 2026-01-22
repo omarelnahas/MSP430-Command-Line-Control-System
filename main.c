@@ -12,13 +12,8 @@ int main(void)
 {
     initMSP();
     UART_init();
-    GPIO_init();
-    init_shift_registers();
-    UART_sendChar(0x0C);
+    init_hardware();
     UART_sendString("UART READY");
-    //char str[]= "LED ON";
-    //to_lowercase(str);
-    //UART_sendString(str);
 
 
     while (1)
