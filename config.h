@@ -16,6 +16,8 @@
 #define LED_D4  4
 #define LED_D5  BIT4 // Port 1
 #define LED_D6  BIT5 // Port 1
+#define LED_D8  BIT4 // Port 3
+#define LED_D9  BIT5 // Port 3
 
 // Buttons config
 #define PB1 BIT0 // (shift register)
@@ -46,6 +48,19 @@
 // Buzzer config
 #define BUZZER BIT6 // Port 3
 
+// MESSAGES
+#define UNKNOWN_ACTION_ERR_MSG "ERROR Unknown Command: Please check your command. "
+#define UNKNOWN_TARGET_ERR_MSG "ERROR Unknown Target: Please check your target device. "
+#define INVALID_LED_ID_ERR_MSG "ERROR Invalid LED ID: Please re-enter command. "
+#define INVALID_BUTTON_ID_ERR_MSG "ERROR Invalid Button ID: Please re-enter command. "
+#define INVALID_FRE_DURA_ERR_MSG "ERROR Invalid Frequency or Duration: Please re-enter command. "
+#define HEATER_ON_MSG "Heater is ON."
+#define HEATER_OFF_MSG "Heater is OFF."
+#define LED_ON_MSG "LED %s is ON."
+#define LED_OFF_MSG "LED %s is OFF."
+#define READ_BUTTON_MSG "Button %s state read successfully. State: %s"
+#define READ_SENSOR_MSG " sensor read successfully. Value: "
+#define PLAY_TONE_MSG "%d Hz tone played for %d ms."
 
 
 #endif /* CONFIG_H_ */

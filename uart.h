@@ -16,7 +16,11 @@ extern volatile unsigned char command_ready;
 
 void UART_init();
 void UART_sendChar(char c);
+void UART_flushRxBuffer();
 void UART_sendString(const char *str);
+void UART_sendStringNoNewLine(const char *str);
+void UART_printValue(const char *var_name, unsigned int value);
+void UART_sendInt(unsigned int value);
 
 
 

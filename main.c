@@ -20,10 +20,15 @@ int main(void)
     {
         if (command_ready)
         {
-            command_structure x = parse_command(rx_buffer);
-            handle_device_control(x);
+            unsigned char status = 0;
+            command_structure command = parse_command(rx_buffer);
+            status = handle_device_control(command);
+            if (command.verbose)
+            {
+                verbose_response_handler(command, status);
+            }
             command_ready = 0;
-
+            UART_flushRxBuffer();
         }
     }
 }

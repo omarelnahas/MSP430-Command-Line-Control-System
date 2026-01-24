@@ -1,340 +1,427 @@
-# Exercise 7 - MSP430G2553 Device Control System
+# MSP430 Command Line Control System
+
+A UART-based command-line interface for comprehensive MSP430G2553 peripheral control, including LEDs, sensors, buttons, heater, and buzzer.
 
 **Author:** Omar Elnahas  
-**Created:** December 2025 - January 2026  
-**Target Microcontroller:** MSP430G2553
+**Target:** MSP430G2553  
+**Communication:** UART @ 9600 baud
 
-## Project Overview
+---
 
-This project implements a comprehensive device control system for the MSP430G2553 microcontroller. The system provides UART-based command parsing and control for multiple peripheral devices including LEDs, buttons, a heater, sensors, and a buzzer. It uses shift registers for extended I/O capabilities and includes ADC support for analog sensor readings.
+## Table of Contents
+
+- [Quick Start](#quick-start)
+- [Features](#features)
+- [Command Reference](#command-reference)
+- [Hardware Configuration](#hardware-configuration)
+- [Project Structure](#project-structure)
+- [Error Handling](#error-handling)
+- [Development](#development)
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- MSP430G2553 microcontroller
+- Code Composer Studio (CCS)
+- Serial terminal (9600 baud, 8N1)
+
+### Building
+
+1. Open project in Code Composer Studio
+2. Build project (Ctrl+B)
+3. Flash to MSP430G2553
+
+### First Commands
+
+Connect via serial terminal and try:
+```bash
+enable led d1          # Turn on LED D1
+read button pb1        # Check button PB1 state
+read ldr               # Read light sensor
+play buzzer 1000 for 500   # Play 1kHz tone for 500ms
+```
+
+Add `-v` flag for verbose feedback:
+```bash
+enable led d1 -v       # Returns: "LED D1 is ON."
+```
+
+---
 
 ## Features
 
-- **UART Communication** - Serial communication interface at 9600 baud for command input/output
-- **LED Control** - Support for 6 LEDs (D1-D6) with individual on/off control
-- **Heater Control** - On/off control for a heater device (D7)
-- **Button Input** - Support for 6 buttons (PB1-PB6) with state reading
-- **Sensor Support** - Analog input channels for:
-  - Light sensor (LDR)
-  - Temperature sensor (NTC)
-  - Potentiometer
-- **Shift Register Control** - Serial shift registers for extended GPIO capability
-- **Buzzer/Audio Output** - Tone generation with configurable frequency and duration
-- **Command Parsing** - Flexible command structure for device control
+### Core Functionality
+
+- ✅ **9 LED Control** - Individual control of LEDs D1-D6, D8-D9
+- ✅ **6 Button Reading** - State detection for PB1-PB6
+- ✅ **3 Analog Sensors** - LDR (light), NTC (temperature), Potentiometer
+- ✅ **Tone Generation** - Configurable frequency and duration buzzer
+- ✅ **Heater Control** - On/off control for heating element
+- ✅ **Verbose Mode** - Optional detailed feedback with `-v` flag
+- ✅ **Error Messages** - Clear error reporting for invalid commands
+
+### Technical Features
+
+- UART serial communication (9600 baud)
+- Shift register GPIO expansion
+- ADC10 for analog sensing
+- Timer-based tone generation
+- Interrupt-driven command reception
+- Case-insensitive command parsing
+
+---
+
+## Command Reference
+
+### Command Structure
+
+```
+<action> <target> [device_id] [parameters] [-v]
+```
+
+**Flags:**
+- `-v` - Verbose mode (optional, adds detailed feedback)
+
+### LED Control
+
+Control individual LEDs (D1-D6, D8-D9):
+
+```bash
+enable led <id>        # Turn on LED
+disable led <id>       # Turn off LED
+```
+
+**Examples:**
+```bash
+enable led d1          # Turn on D1
+disable led d3 -v      # Turn off D3 with feedback: "LED D3 is OFF."
+enable led d8          # Turn on D8
+```
+
+**Valid IDs:** d1, d2, d3, d4, d5, d6, d8, d9
+
+---
+
+### Heater Control
+
+Control heating element (D7):
+
+```bash
+enable heater d7       # Turn on heater
+disable heater d7      # Turn off heater
+```
+
+**Examples:**
+```bash
+enable heater d7 -v    # Returns: "Heater is ON."
+disable heater d7      # Turn off heater
+```
+
+---
+
+### Button Reading
+
+Read button states (PB1-PB6):
+
+```bash
+read button <id>       # Read button state
+```
+
+**Examples:**
+```bash
+read button pb1        # Returns: "State: 0" (not pressed) or "State: 1" (pressed)
+read button pb5 -v     # Returns: "Button PB5 state read successfully. State: PRESSED"
+```
+
+**Valid IDs:** pb1, pb2, pb3, pb4, pb5, pb6
+
+---
+
+### Sensor Reading
+
+Read analog sensor values (0-1023):
+
+```bash
+read <sensor>          # Read sensor value
+```
+
+**Available Sensors:**
+- `ldr` - Light Dependent Resistor (P1.0/A0)
+- `ntc` - Negative Temperature Coefficient thermistor (P1.3/A3)
+- `pot` - Potentiometer (P1.7/A7)
+
+**Examples:**
+```bash
+read ldr               # Returns: "Value: 512"
+read ntc -v            # Returns: "NTC sensor read successfully. Value: 768"
+read pot               # Returns: "Value: 256"
+```
+
+---
+
+### Buzzer/Tone Control
+
+Play tones with specified frequency and duration:
+
+```bash
+play buzzer <frequency> for <duration>
+```
+
+**Parameters:**
+- `<frequency>` - Frequency in Hz (recommended 400-3000)
+- `<duration>` - Duration in milliseconds
+
+**Examples:**
+```bash
+play buzzer 1000 for 500       # 1kHz for 500ms
+play buzzer 1000hz for 500ms   # Same as above (hz/ms units accepted)
+play buzzer 2000 for 250 -v    # 2kHz for 250ms with feedback
+```
+
+**Note:** The command parser accepts flexible number formatting:
+- Units (hz, ms) are optional and ignored: `1000hz` = `1000`
+- Example: `play buzzer 1000hz for 500ms` works the same as `play buzzer 1000 for 500`
+
+---
+
+## Hardware Configuration
+
+### Pin Assignments
+
+| Pin | Function | Device | Type |
+|-----|----------|--------|------|
+| **Port 1** | | | |
+| P1.0 | ADC (A0) | Light Sensor (LDR) | Analog Input |
+| P1.1 | UART RX | Serial Interface | Input |
+| P1.2 | UART TX | Serial Interface | Output |
+| P1.3 | ADC (A3) | Temperature (NTC) | Analog Input |
+| P1.4 | GPIO | LED D5 | Output |
+| P1.5 | GPIO | LED D6 | Output |
+| P1.6 | GPIO | Heater Control | Output |
+| P1.7 | ADC (A7) | Potentiometer | Analog Input |
+| **Port 2** | | | |
+| P2.0-P2.6 | Shift Register | SR Control Signals | Output |
+| P2.7 | Shift Register | SR Data Input (QD1) | Input |
+| **Port 3** | | | |
+| P3.0 | GPIO | Button PB6 | Input (Pull-up) |
+| P3.3 | GPIO | Button PB5 | Input (Pull-up) |
+| P3.4 | GPIO | LED D8 | Output |
+| P3.5 | GPIO | LED D9 | Output |
+| P3.6 | Timer (TA0.2) | Buzzer Output | PWM Output |
+
+### Shift Register Configuration
+
+**Control Signals (Port 2):**
+- **S02, S12** - Mode selection for register 2
+- **S01, S11** - Mode selection for register 1
+- **CK** - Clock signal for synchronization
+- **CLR** - Clear/reset signal
+- **SR2** - Serial data input for LEDs
+- **QD1** - Parallel data output for buttons
+
+**Devices via Shift Registers:**
+- LEDs D1-D4 (output shift register)
+- Buttons PB1-PB4 (input shift register)
+
+---
 
 ## Project Structure
 
-### Core Source Files
+### Source Files
+
+```
+.
+├── main.c              # Main program loop and initialization
+├── uart.c/h            # UART communication module
+├── parser.c/h          # Command parsing and execution
+├── hardware.c/h        # Hardware abstraction layer
+└── config.h            # Pin definitions and configuration
+```
+
+### Module Overview
 
 #### `main.c`
-Entry point of the application. Initializes all hardware modules and implements the main event loop.
+- Initializes all hardware modules
+- Main event loop for command processing
+- Manages verbose response handling
 
-**Key Functions:**
-- `main()` - Initializes peripherals and handles command processing
+#### `uart.c/h`
+- UART initialization (9600 baud)
+- Character/string transmission
+- Interrupt-driven reception
+- 64-byte RX buffer management
+- Command-ready signaling
 
-**Main Loop Flow:**
-1. Waits for `command_ready` flag
-2. Parses received UART command
-3. Executes corresponding device control action
-4. Clears the command flag for next iteration
+#### `parser.c/h`
+- Command parsing and tokenization
+- Device name to ID mapping
+- Command execution dispatcher
+- Verbose response formatting
+- Error message generation
 
----
-
-#### `uart.h` / `uart.c`
-UART communication module for serial data transmission and reception.
-
-**Configuration:**
-- Baud Rate: 9600
-- Clock Source: SMCLK
-- RX Pin: P1.1
-- TX Pin: P1.2
-- RX Buffer Size: 64 bytes
-
-**Exported Functions:**
-- `UART_init()` - Initializes UART peripheral with proper baud rate and interrupts
-- `UART_sendChar(char c)` - Sends a single character
-- `UART_sendString(const char *str)` - Sends a null-terminated string, appends CR+LF
-
-**Global Variables:**
-- `volatile char rx_buffer[64]` - Circular buffer for received data
-- `volatile unsigned int rx_index` - Current index in RX buffer
-- `volatile unsigned char command_ready` - Flag indicating complete command received
-
----
-
-#### `parser.h` / `parser.c`
-Command parsing and device control logic.
-
-**Data Structures:**
-
-```c
-typedef struct {
-    char parameters[5][20];  // Up to 5 parameters, 20 chars each
-} command_structure;
-
-typedef struct {
-    const char *name;
-    int value;
-} DeviceMap;
-```
-
-**Supported Commands:**
-
-| Action | Target | Device ID | Description |
-|--------|--------|-----------|-------------|
-| `enable` | `led` | d1-d6 | Turn on specific LED |
-| `disable` | `led` | d1-d6 | Turn off specific LED |
-| `enable` | `heater` | d7 | Turn on heater |
-| `disable` | `heater` | d7 | Turn off heater |
-
-**Example Commands:**
-```
-enable led d1    // Turn on LED D1
-disable led d3   // Turn off LED D3
-enable heater d7 // Turn on heater
-```
-
-**Key Functions:**
-- `command_structure parse_command(char *cmd)` - Parses command string into structure
-- `void handle_device_control(command_structure parsed_command)` - Executes device control action
-- `void enable_disable_handler(unsigned char enable, const char *target, const char *device_id)` - Handler for enable/disable commands
-- `int device_string_to_number(const char *device_str, const DeviceMap *device_map, unsigned char map_size)` - Maps device names to numbers
-- `void to_lowercase(char *str)` - Converts string to lowercase for case-insensitive parsing
-
-**Device Maps:**
-- `led_map` - Maps "d1" through "d6" to LED numbers 1-6
-- `button_map` - Maps "pb1" through "pb6" to button numbers 1-6
-
----
-
-#### `hardware.h` / `hardware.c`
-Low-level hardware abstraction and peripheral control.
-
-**GPIO Configuration:**
-- **Port 1:**
-  - P1.4, P1.5: LEDs D5, D6 (Output)
-  - P1.6: Heater control (Output)
-  - P1.0, P1.3, P1.7: ADC inputs (Sensors)
-  
-- **Port 2:**
-  - Shift register control pins (Output)
-  - P2.7: Shift register data input (Input)
-  
-- **Port 3:**
-  - P3.0, P3.3: Buttons PB5, PB6 (Input with pull-ups)
-  - P3.6: Buzzer/Timer output
-
-**Key Functions:**
-
-- `void init_hardware()` - Initializes all hardware modules
-- `void GPIO_init()` - Configures GPIO pins for LEDs, buttons, and heater
-- `void init_shift_registers()` - Initializes shift registers for extended LED control
-- `void adc_init()` - Configures ADC10 for analog sensor input
-- `void buzzer_output_mode()` - Sets up timer output for buzzer control
-- `void set_led(unsigned char led_state)` - Controls shift register LEDs
-- `void power_onoff_led(unsigned char enable_flag, unsigned char led_number)` - Turns LED on/off
-- `void heater_control(unsigned char enable_flag)` - Controls heater output
-- `unsigned char read_shift_reg_buttons(unsigned char button_bit)` - Reads button from shift register
-- `unsigned char read_button_state(unsigned char button_number)` - Reads button state
-- `unsigned int read_sensors(const char* sensor_type)` - Reads ADC sensor values
-- `void play_tone(unsigned int frequency, unsigned int duration)` - Generates buzzer tone
-
----
+#### `hardware.c/h`
+- GPIO initialization
+- Shift register control
+- ADC configuration and reading
+- Buzzer/timer control
+- Button state reading
+- LED control functions
 
 #### `config.h`
-Centralized hardware configuration and pin definitions.
-
-**LED Definitions:**
-- `LED_D1` through `LED_D4` - Shift register LEDs
-- `LED_D5`, `LED_D6` - Port 1 direct LEDs (BIT4, BIT5)
-
-**Button Definitions:**
-- `PB1` through `PB4` - Shift register buttons
-- `PB5`, `PB6` - Port 3 direct buttons
-
-**Shift Register Pins:**
-- Serial Output Lines: `S02`, `S12`, `S01`, `S11`
-- Control Signals: `CK` (Clock), `CLR` (Clear), `SR2` (Serial Input), `QD1` (Parallel Input)
-
-**Other Components:**
-- Heater: `HEATER` (P1.6)
-- Sensors: `U_LDR` (P1.0), `U_NTC` (P1.3), `U_POT` (P1.7)
-- Buzzer: `BUZZER` (P3.6)
+- Pin definitions
+- Device ID mappings
+- Error message strings
+- Hardware constants
 
 ---
 
-### Supporting Files
+## Error Handling
 
-#### `lnk_msp430g2553.cmd`
-Linker script for MSP430G2553 memory layout and section definitions.
+### Error Messages
 
-#### `targetConfigs/MSP430G2553.ccxml`
-Target configuration file for Code Composer Studio (CCS) debugger.
-
----
-
-## Hardware Architecture
-
-### Pin Allocation Summary
-
-| Port | Pin | Function | Type | Device |
-|------|-----|----------|------|--------|
-| P1.0 | A0 | ADC Input | Analog | Light Sensor (LDR) |
-| P1.1 | RXD | UART RX | Input | Serial Interface |
-| P1.2 | TXD | UART TX | Output | Serial Interface |
-| P1.3 | A3 | ADC Input | Analog | Temperature Sensor (NTC) |
-| P1.4 | - | GPIO Output | Output | LED D5 |
-| P1.5 | - | GPIO Output | Output | LED D6 |
-| P1.6 | - | GPIO Output | Output | Heater Control |
-| P1.7 | A7 | ADC Input | Analog | Potentiometer |
-| P2.0-P2.6 | - | Shift Register | Output | SR Control |
-| P2.7 | - | Shift Register | Input | SR Data Input |
-| P3.0 | - | GPIO Input | Input | Button PB5 |
-| P3.3 | - | GPIO Input | Input | Button PB6 |
-| P3.6 | TA0.2 | PWM/Buzzer | Output | Buzzer Output |
-
----
-
-## Usage Guide
-
-### Compilation
-
-The project is configured for Code Composer Studio (CCS). Build using the provided makefile in the Debug directory.
-
-### Device Control Commands
-
-Commands are sent via UART at 9600 baud with the format:
-```
-<action> <target> <device_id>
-```
-
-**Supported Actions:**
-- `enable` - Activate device
-- `disable` - Deactivate device
-
-**Supported Targets:**
-- `led` - Light-emitting diode
-- `heater` - Heating element
-
-**Device IDs:**
-- LEDs: `d1`, `d2`, `d3`, `d4`, `d5`, `d6`
-- Heater: `d7`
-
-### Example Sequences
-
-**Turn on LED D1:**
-```
-enable led d1
-```
-
-**Turn off LED D3:**
-```
-disable led d3
-```
-
-**Turn on Heater:**
-```
-enable heater d7
-```
-
-**Turn off Heater:**
-```
-disable heater d7
-```
-
----
-
-## Key Implementation Details
-
-### Shift Register Operation
-
-Shift registers are used to expand output capabilities. The system supports:
-- **Mode Selection:** `S1`, `S0` pins control shift vs. parallel mode
-- **Clock Signal:** `CK` pin synchronizes data shift
-- **Clear Signal:** `CLR` pin resets register state
-- **Data Input:** `SR2` pin provides serial data
-
-### Timer Operations
-
-- **Timer A0:** Configured for PWM output on P3.6 for buzzer tone generation
-- **Timer A1:** Generates 1ms interrupts for millisecond counter (`millis` variable)
-
-### ADC Conversion
-
-- **Clock Source:** SMCLK
-- **Sample & Hold Time:** 16 cycles
-- **Input Channels:** P1.0 (A0), P1.3 (A3), P1.7 (A7)
-
----
-
-## Error Messages
-
-| Error | Cause | Recovery |
-|-------|-------|----------|
+| Error Message | Cause | Solution |
+|--------------|-------|----------|
 | `ERROR Unknown Command` | Invalid action or syntax | Check command format |
-| `ERROR Unknown Target` | Invalid target device | Use 'led' or 'heater' |
-| `ERROR Invalid LED ID` | LED number out of range | Use d1 through d6 |
-| `ERROR Invalid Button ID` | Button number out of range | Use pb1 through pb6 |
-| `ERROR Invalid Frequency or Duration` | Invalid tone parameters | Check frequency/duration values |
+| `ERROR Unknown Target` | Invalid target device | Use valid target (led, heater, button, ldr, ntc, pot, buzzer) |
+| `ERROR Invalid LED ID` | LED number out of range | Use d1-d6, d8-d9 |
+| `ERROR Invalid Button ID` | Button number out of range | Use pb1-pb6 |
+| `ERROR Invalid Frequency or Duration` | Invalid buzzer parameters | Provide valid frequency (Hz) and duration (ms) |
+
+### Command Validation
+
+Commands are validated for:
+- Valid action keywords (enable, disable, read, play)
+- Valid target devices
+- Correct device IDs
+- Proper parameter format
+- Expected parameter count
 
 ---
 
-## Development Notes
+## Development
 
-### Case Insensitivity
-All commands are converted to lowercase during parsing, allowing for flexible input:
-- `ENABLE LED D1` ✓
-- `Enable LED d1` ✓
-- `enable led d1` ✓
+### Building in Code Composer Studio
 
-### Buffer Management
-- RX buffer is 64 bytes for command storage
-- Command is marked ready on newline character reception
-- Buffer is cleared after command processing
+1. Import project into CCS workspace
+2. Ensure MSP430G2553 target is selected
+3. Build project: **Project → Build All**
+4. Flash: **Run → Debug**
 
-### Extensibility
-The device mapping system using `DeviceMap` structures allows easy addition of:
-- New device types
-- Additional buttons or sensors
-- Extended control capabilities
+### Design Patterns
+
+**Device Mapping:**
+```c
+const DeviceMap led_map[] = {
+    {"d1", 1}, {"d2", 2}, {"d3", 3}, ...
+};
+```
+
+**Command Structure:**
+```c
+typedef struct {
+    char parameters[6][20];
+    unsigned char verbose;
+    unsigned char command_length;
+} command_structure;
+```
+
+### Key Implementation Details
+
+**Case Insensitivity:**
+- All commands converted to lowercase during parsing
+- Allows flexible input: `ENABLE LED D1` = `enable led d1`
+
+**Buffer Management:**
+- Commands terminated by CR or LF
+- Buffer flushed after each command
+- Prevents command overlap
+
+**Shift Register Operation:**
+- **Parallel Load Mode:** S1=1, S0=1 (read buttons)
+- **Shift Mode:** S1=0, S0=1 (control LEDs)
+- Clock pulse required for each bit shift
+
+**Timer Configuration:**
+- **Timer A0:** PWM generation for buzzer (TA0.2)
+- **Timer A1:** 1ms tick for duration timing
+
+**ADC Operation:**
+- 10-bit resolution (0-1023)
+- 16-cycle sample and hold
+- Channel selection via INCH bits
 
 ---
 
-## Future Enhancements
+## Usage Examples
 
-- Add support for sensor value read commands
-- Implement button read functionality
-- Add tone/buzzer control commands
-- Expand parser to support additional parameters
-- Add configuration persistence (FLASH storage)
-- Implement error logging
-- Add verbose mode for detailed command feedback
+### Basic LED Sequence
 
----
+```bash
+enable led d1          # Turn on D1
+enable led d2          # Turn on D2
+enable led d3          # Turn on D3
+disable led d1         # Turn off D1
+disable led d2         # Turn off D2
+disable led d3         # Turn off D3
+```
+
+### Sensor Monitoring
+
+```bash
+read ldr -v           # Check light level
+read ntc -v           # Check temperature
+read pot -v           # Check potentiometer position
+```
+
+### Interactive Button Check
+
+```bash
+read button pb1 -v    # Check if button 1 is pressed
+read button pb2 -v    # Check if button 2 is pressed
+```
+
+### Melody Example
+
+```bash
+play buzzer 262 for 250    # C4
+play buzzer 294 for 250    # D4
+play buzzer 330 for 250    # E4
+play buzzer 349 for 250    # F4
+play buzzer 392 for 500    # G4 (longer)
+```
+
+### Heater Control with Sensors
+
+```bash
+enable heater d7 -v        # Turn on heater
+read ntc -v                # Monitor temperature
+disable heater d7 -v       # Turn off heater
+```
+
+
 
 ## Dependencies
 
-- **MSP430G2553 Header Files** - Peripheral register definitions
-- **Code Composer Studio** - IDE and compiler
+- **MSP430G2553 Device Headers** - Register definitions
+- **Code Composer Studio** - Development environment
 - **Standard C Library** - string.h, ctype.h, stdio.h
 
 ---
 
-## Version History
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | Jan 22, 2026 | Omar Elnahas | Initial implementation with LED and heater control |
+## Support
 
----
+For issues or questions:
+- Check command syntax in [Command Reference](#command-reference)
+- Verify hardware connections match [Pin Assignments](#pin-assignments)
+- Review [Error Messages](#error-messages) for troubleshooting
 
-## License
-
-Educational project for microcontroller exercise.
-
----
-
-## Contact
-
-**Author:** Omar Elnahas  
-**Project:** Exercise 7 - MSP430G2553 Device Control System
+**Serial Terminal Settings:**
+- Baud Rate: 9600
+- Data Bits: 8
+- Parity: None
+- Stop Bits: 1
+- Flow Control: None

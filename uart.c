@@ -36,7 +36,10 @@ void UART_sendChar(char c)
     while (!(IFG2 & UCA0TXIFG)); // Wait for TX buffer ready
     UCA0TXBUF = c;
 }
-
+void UART_flushRxBuffer()
+{
+    memset((void*)rx_buffer, 0, RX_BUFFER_SIZE);  // Clear buffer
+}
 void UART_sendString(const char *str)
 {
     while (*str)
@@ -47,6 +50,41 @@ void UART_sendString(const char *str)
     UART_sendChar(0x0D);
     // send \n (LF)
     UART_sendChar(0x0A);
+}
+void UART_sendStringNoNewLine(const char *str)
+{
+    while (*str)
+    {
+        UART_sendChar(*str++);
+    }
+}
+void UART_sendInt(unsigned int value)
+{
+    char buf[10];
+    int i = 0;
+
+    if (value == 0)
+    {
+        UART_sendChar('0');
+        return;
+    }
+
+    while (value > 0)
+    {
+        buf[i++] = (value % 10) + '0';
+        value /= 10;
+    }
+
+    while (i > 0)
+    {
+        UART_sendChar(buf[--i]);
+    }
+}
+void UART_printValue(const char *var_name, unsigned int value)
+{
+    UART_sendStringNoNewLine(var_name);
+    UART_sendInt(value);
+    UART_sendString(""); // New line
 }
 
 #pragma vector=USCIAB0RX_VECTOR

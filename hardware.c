@@ -21,6 +21,9 @@ void GPIO_init()
     P3SEL &= ~(PB5 | PB6);
     P3SEL2 &= ~(PB5 | PB6);
     P3DIR &= ~(PB5 | PB6);
+    // Set D8 and D9 as output
+    P3DIR |= (LED_D8 | LED_D9); 
+    P3OUT &= ~(LED_D8 | LED_D9); // Turn off D8 and D9
     // Enable pull-up resistors on Port 3 buttons
     P3REN |= (PB5 | PB6);
     P3OUT |= (PB5 | PB6);
@@ -124,16 +127,28 @@ void power_onoff_led(unsigned char enable_flag, unsigned char led_number)
         case 6:
             led_bit = LED_D6;
             break;
+        case 8:
+            led_bit = LED_D8;
+            break;
+        case 9:
+            led_bit = LED_D9;
+            break;
         default:
             return; // Invalid LED number
     }
     if (enable_flag)
     {
-        P1OUT |= led_bit; // Turn on LED
+        if (led_number == 5 || led_number == 6)
+            P1OUT |= led_bit; // Turn on LED
+        else
+            P3OUT |= led_bit; // Turn on LED
     }
     else
     {
-        P1OUT &= ~led_bit; // Turn off LED
+        if (led_number == 5 || led_number == 6)
+            P1OUT &= ~led_bit; // Turn off LED
+        else
+            P3OUT &= ~led_bit; // Turn off LED
     }
 }
 void heater_control(unsigned char enable_flag)

@@ -4,25 +4,23 @@
  *  Created on: Jan 13, 2026
  *      Author: admin
  */
-
+// TODD: check if invalid words came after command error will be raiesd
 #include "string.h"
-#include "ctype.h"
-#include "stdio.h"
+#include <ctype.h>
+#include <stdio.h>
 #include "parser.h"
 #include "uart.h"
 #include "hardware.h"
+#include "config.h"
 #define TRUE 1
 #define FALSE 0
 
-UNKNOWN_ACTION_ERR_MSG = "ERROR Unknown Command: Please check your command. ";
-UNKNOWN_TARGET_ERR_MSG = "ERROR Unknown Target: Please check your target device. ";
-INVALID_LED_ID_ERR_MSG = "ERROR Invalid LED ID: Please renter command. ";
-INVALID_BUTTON_ID_ERR_MSG = "ERROR Invalid Button ID: Please renter command. ";
-INVALID_FRE_DURA_ERR_MSG = "ERROR Invalid Frequency or Duration: Please renter command. ";
+// ========== Device Maps ==========
+unsigned int value = 0;
 
 const DeviceMap led_map[] = {
     {"d1", 1}, {"d2", 2}, {"d3", 3}, {"d4", 4}, {"d5", 5},
-    {"d6", 6}
+    {"d6", 6}, {"d8", 8}, {"d9", 9}
 };
 
 const DeviceMap button_map[] = {
@@ -49,7 +47,15 @@ void to_lowercase(char *str)
         str++;
     }
 }
-void enable_disable_handler (unsigned char enable, const char *target, const char *device_id)
+void to_uppercase(char *str)
+{
+    while(*str)
+    {
+        *str = (char)toupper((unsigned char)*str);
+        str++;
+    }
+}
+unsigned char enable_disable_handler (unsigned char enable, const char *target, const char *device_id)
 {
     if (strcmp(target, "led") == 0)
     {
@@ -57,29 +63,30 @@ void enable_disable_handler (unsigned char enable, const char *target, const cha
         if (led_number == -1)
         {
             UART_sendString(INVALID_LED_ID_ERR_MSG);
-            return;
+            return FALSE;
         }
         // Code to enable the LED with led_number
         power_onoff_led(enable, led_number);
-        
+        return TRUE;
     }
     else if (strcmp(target, "heater") == 0)
     {
         if (strcmp(device_id, "d7") != 0)
         {
             UART_sendString(UNKNOWN_ACTION_ERR_MSG);
-            return;
+            return FALSE;
         }
         heater_control(enable);
+        return TRUE;
     }
     else 
     {
         UART_sendString(UNKNOWN_TARGET_ERR_MSG);
-        return;
+        return FALSE;
     }
 }
 // ========== Main Parsing and Handling Functions ==========
-void handle_device_control(command_structure parsed_command)
+unsigned char handle_device_control(command_structure parsed_command)
 {
     const char *action = parsed_command.parameters[0];
     const char *target = parsed_command.parameters[1];
@@ -87,52 +94,67 @@ void handle_device_control(command_structure parsed_command)
 
     if (strcmp(action, "enable") == 0)
     {
-        enable_disable_handler (TRUE, target, device_id);
-        return;
+        // command : enable <target> <device_id>
+        if (parsed_command.command_length > 3)
+        {
+            UART_sendString(UNKNOWN_ACTION_ERR_MSG);
+            return FALSE;
+        }
+        return enable_disable_handler (TRUE, target, device_id);
     }
     //==============================================================================
 
     else if (strcmp(action, "disable") == 0)
     {
-        enable_disable_handler (FALSE, target, device_id);
-        return;
+        // command : disable <target> <device_id>
+        if (parsed_command.command_length > 3)
+        {
+            UART_sendString(UNKNOWN_ACTION_ERR_MSG);
+            return FALSE;
+        }
+        return enable_disable_handler (FALSE, target, device_id);
     }
 
     //==============================================================================
 
     else if (strcmp(action, "read") == 0)
     {
+        // command: read button <button_id>
         if (strcmp(target, "button") == 0)
         {
+            if (parsed_command.command_length > 3)
+            {
+                UART_sendString(UNKNOWN_ACTION_ERR_MSG);
+                return FALSE;
+            }
             signed char button_number = device_string_to_number(device_id, button_map, sizeof(button_map)/sizeof(button_map[0]));
             if (button_number == -1)
             {
                 UART_sendString(INVALID_BUTTON_ID_ERR_MSG);
-                return;
+                return FALSE;
             }
             unsigned char button_state = read_button_state(button_number);
-            if (button_state == 0)
-            {
-                UART_sendString("Button is NOT pressed.");
-            }
-            else
-            {
-                UART_sendString("Button is pressed.");
-            }
-            return;
+            value = button_state;
+            UART_printValue("State: ", button_state);
+            return TRUE;
         }
         else if (strcmp(target, "ldr") == 0 || strcmp(target, "ntc") == 0 || strcmp(target, "pot") == 0)
         {
+            // command: read <sensor type> 
+            if (parsed_command.command_length > 2)
+            {
+                UART_sendString(UNKNOWN_ACTION_ERR_MSG);
+                return FALSE;
+            }
             unsigned int sensor_value = read_sensors(target);
-            char buffer[30];
-            sprintf(buffer, "%s Value: %d", target, sensor_value);
-            UART_sendString(buffer);
-            return;
+            value = sensor_value;
+            UART_printValue("Value: ", sensor_value);
+            return TRUE;
         }
         else 
         {
             UART_sendString(UNKNOWN_TARGET_ERR_MSG);
-            return;
+            return FALSE;
         }
     }
 
@@ -140,34 +162,38 @@ void handle_device_control(command_structure parsed_command)
 
     else if (strcmp(action, "play") == 0)
     {
-        // command: play tone <frequency> for <duration>
+        // command: play buzzer <frequency> for <duration>
+        if (parsed_command.command_length > 5)
+        {
+            UART_sendString(UNKNOWN_ACTION_ERR_MSG);
+            return FALSE;
+        }
         if (strcmp(target, "buzzer") != 0)
         {
             UART_sendString(UNKNOWN_TARGET_ERR_MSG);
-            return;
+            return FALSE;
         }
         unsigned int frequency = (unsigned int)atoi(parsed_command.parameters[2]);
         if (strcmp(parsed_command.parameters[3], "for") != 0)
         {
             UART_sendString(UNKNOWN_ACTION_ERR_MSG);
-            return;
+            return FALSE;
         }
         unsigned int duration = (unsigned int)atoi(parsed_command.parameters[4]);
         if (frequency == 0 || duration == 0)
         {
             UART_sendString(INVALID_FRE_DURA_ERR_MSG);
-            return;
+            return FALSE;
         }
         play_tone(frequency, duration);
-        return;
+        return TRUE;
     }
     else
     {
         UART_sendString(UNKNOWN_ACTION_ERR_MSG);
-        return;
+        return FALSE;
     }
 }
-
 command_structure parse_command(char *cmd)
 {
     command_structure parsed_command;
@@ -176,15 +202,87 @@ command_structure parse_command(char *cmd)
     to_lowercase(cmd);
     char *token = strtok(cmd, " ");
 
-    while (token != NULL && index < 5)
+    while (token != NULL && index < 6)
     {
         strcpy(parsed_command.parameters[index], token);
         index++;
         token = strtok(NULL, " ");
     }
+    if (index > 0 && strcmp(parsed_command.parameters[index - 1], "-v") == 0)
+    {
+        parsed_command.verbose = 1;
+        parsed_command.parameters[index - 1][0] = '\0'; // Remove -v from parameters
+        index--;
+    }
+    else
+    {
+        parsed_command.verbose = 0;
+    }
+    parsed_command.command_length = index;
     return parsed_command;
 }
+void verbose_response_handler(command_structure parsed_command, unsigned char status)
+{
+    if (status) // Command succeeded
+    {
+        char *action = parsed_command.parameters[0];
+        char *target = parsed_command.parameters[1];
+        char *device_id = parsed_command.parameters[2];
 
-
-
-
+        if (strcmp(action, "enable") == 0)
+        {
+            if (strcmp(target, "led") == 0)
+            {
+                to_uppercase(device_id);
+                char buffer[30];
+                sprintf(buffer, LED_ON_MSG, device_id);
+                UART_sendString(buffer);
+            }
+            else if (strcmp(target, "heater") == 0)
+            {
+                UART_sendString(HEATER_ON_MSG);
+            }
+        }
+        else if (strcmp(action, "disable") == 0)
+        {
+            if (strcmp(target, "led") == 0)
+            {
+                to_uppercase(device_id);
+                char buffer[30];
+                sprintf(buffer, LED_OFF_MSG, device_id);
+                UART_sendString(buffer);
+            }
+            else if (strcmp(target, "heater") == 0)
+            {
+                UART_sendString(HEATER_OFF_MSG);
+            }
+        }
+        else if (strcmp(action, "read") == 0)
+        {
+            if (strcmp(target, "button") == 0)
+            {
+                to_uppercase(device_id);
+                char buffer[40];
+                sprintf(buffer, READ_BUTTON_MSG, device_id, value ? "PRESSED" : "NOT PRESSED");
+                UART_sendString(buffer);
+            }
+            else if (strcmp(target, "ldr") == 0 || strcmp(target, "ntc") == 0 || strcmp(target, "pot") == 0)
+            {
+                to_uppercase(target);
+                UART_sendStringNoNewLine(target);
+                UART_sendStringNoNewLine(READ_SENSOR_MSG);
+                UART_sendInt(value);
+                UART_sendString(""); // New line
+            }
+        }
+        else if (strcmp(action, "play") == 0)
+        {
+            unsigned int frequency = (unsigned int)atoi(parsed_command.parameters[2]);
+            unsigned int duration = (unsigned int)atoi(parsed_command.parameters[4]);
+            UART_sendInt(frequency);
+            UART_sendStringNoNewLine(" Hz tone played for ");
+            UART_sendInt(duration);
+            UART_sendString(" ms.");
+        }
+    }
+}
