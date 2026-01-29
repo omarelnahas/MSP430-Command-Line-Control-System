@@ -55,7 +55,7 @@ enable led d1 -v       # Returns: "LED D1 is ON."
 
 ### Core Functionality
 
-- ✅ **9 LED Control** - Individual control of LEDs D1-D6, D8-D9
+- ✅ **8 LED Control** - Individual control of LEDs D1-D6, D8-D9
 - ✅ **6 Button Reading** - State detection for PB1-PB6
 - ✅ **3 Analog Sensors** - LDR (light), NTC (temperature), Potentiometer
 - ✅ **Tone Generation** - Configurable frequency and duration buzzer
@@ -191,26 +191,34 @@ play buzzer 2000 for 250 -v    # 2kHz for 250ms with feedback
 
 ### Pin Assignments
 
-| Pin | Function | Device | Type |
-|-----|----------|--------|------|
-| **Port 1** | | | |
-| P1.0 | ADC (A0) | Light Sensor (LDR) | Analog Input |
+| Pin | Function | Device | Type | Notes |
+|-----|----------|--------|------|-------|
+| **Port 1** | | | | |
+| P1.0 | ADC (A0) | Light Sensor (LDR) | Analog Input | Connect to LDR |
 | P1.1 | UART RX | Serial Interface | Input |
 | P1.2 | UART TX | Serial Interface | Output |
-| P1.3 | ADC (A3) | Temperature (NTC) | Analog Input |
-| P1.4 | GPIO | LED D5 | Output |
-| P1.5 | GPIO | LED D6 | Output |
-| P1.6 | GPIO | Heater Control | Output |
-| P1.7 | ADC (A7) | Potentiometer | Analog Input |
+| P1.3 | ADC (A3) | Temperature (NTC) | Analog Input | Connect to U_NTC |
+| P1.4 | GPIO | LED D5 | Output | Connect to LED gn |
+| P1.5 | GPIO | LED D6 | Output | Connect to LED rt |
+| P1.6 | GPIO | Heater Control | Output | Connect to HEATER |
+| P1.7 | ADC (A7) | Potentiometer | Analog Input | Connect to U_POT |
 | **Port 2** | | | |
-| P2.0-P2.6 | Shift Register | SR Control Signals | Output |
-| P2.7 | Shift Register | SR Data Input (QD1) | Input |
+| P2.0 | Shift Register | SR Control Signals | Output | Connect to S0(2) |
+| P2.1 | Shift Register | SR Control Signals | Output | Connect to S1(2) |
+| P2.2 | Shift Register | SR Control Signals | Output | Connect to S0(1) |
+| P2.3 | Shift Register | SR Control Signals | Output | Connect to S1(1) |
+| P2.4 | Shift Register | SR Control Signals | Output | Connect to CK |
+| P2.5 | Shift Register | SR Control Signals | Output | Connect to /CLR |
+| P2.6 | Shift Register | SR Control Signals | Output | Connect to SR(2) |
+| P2.7 | Shift Register | SR Data Input (QD1) | Input | Connect to QD(1) |
 | **Port 3** | | | |
-| P3.0 | GPIO | Button PB6 | Input (Pull-up) |
-| P3.3 | GPIO | Button PB5 | Input (Pull-up) |
-| P3.4 | GPIO | LED D8 | Output |
-| P3.5 | GPIO | LED D9 | Output |
-| P3.6 | Timer (TA0.2) | Buzzer Output | PWM Output |
+| P3.0 | GPIO | Button PB6 | Input (Pull-up) | Connect to PB6 |
+| P3.3 | GPIO | Button PB5 | Input (Pull-up) | Connect to PB5 |
+| P3.4 | GPIO | LED D8 | Output | Connect to DAC_IN |
+| P3.5 | GPIO | LED D9 | Output | Connect to REL_ID |
+| P3.6 | Timer (TA0.2) | Buzzer Output | PWM Output | Connect to BUZZER |
+
+**Please also activate JP2, JP3, JP4, JP5.**
 
 ### Shift Register Configuration
 

@@ -1,10 +1,3 @@
-/*
- * parser.h
- *
- *  Created on: Jan 13, 2026
- *      Author: admin
- */
-
 #ifndef PARSER_H_
 #define PARSER_H_
 

@@ -1,10 +1,3 @@
-/*
- * hardware.h
- *
- *  Created on: Jan 13, 2026
- *      Author: admin
- */
-
 #ifndef HARDWARE_H_
 #define HARDWARE_H_
 

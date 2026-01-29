@@ -1,10 +1,3 @@
-/*
- * config.h
- *
- *  Created on: Dec 22, 2025
- *      Author: Omar Elnahas
- */
-
 #ifndef CONFIG_H_
 #define CONFIG_H_
 #include <msp430g2553.h>

@@ -1,9 +1,3 @@
-/*
- * hardware.c
- *
- *  Created on: Jan 13, 2026
- *      Author: admin
- */
  #include "hardware.h"
  #include "config.h"
 

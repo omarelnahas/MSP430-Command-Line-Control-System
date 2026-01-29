@@ -1,10 +1,3 @@
-/*
- * parser.c
- *
- *  Created on: Jan 13, 2026
- *      Author: admin
- */
-// TODD: check if invalid words came after command error will be raiesd
 #include "string.h"
 #include <ctype.h>
 #include <stdio.h>
@@ -114,7 +107,6 @@ unsigned char handle_device_control(command_structure parsed_command)
         }
         return enable_disable_handler (FALSE, target, device_id);
     }
-
     //==============================================================================
 
     else if (strcmp(action, "read") == 0)
@@ -157,7 +149,6 @@ unsigned char handle_device_control(command_structure parsed_command)
             return FALSE;
         }
     }
-
     //==============================================================================
 
     else if (strcmp(action, "play") == 0)

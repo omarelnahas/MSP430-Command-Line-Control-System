@@ -1,9 +1,3 @@
-/*
- * uart.c
- *
- *  Created on: Jan 11, 2026
- *      Author: admin
- */
 #include <msp430g2553.h>
 #include <uart.h>
 
@@ -92,7 +86,7 @@ __interrupt void USCI0RX_ISR(void)
 {
     char received = UCA0RXBUF;
 
-    if (received == '\n' || received == '\r')   // End of command
+    if (received == '\n')   // End of command
     {
         rx_buffer[rx_index] = '\0';  // Null-terminate string
         rx_index = 0;

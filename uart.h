@@ -1,10 +1,3 @@
-/*
- * uart.h
- *
- *  Created on: Jan 11, 2026
- *      Author: admin
- */
-
 #ifndef UART_H_
 #define UART_H_
 
